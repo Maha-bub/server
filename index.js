@@ -1,10 +1,12 @@
-import express from 'express';
+import express from "express";
 import 'dotenv/config'
+import cors from "cors";
 const app = express()
 const port = 5000;
 
 
-
+app.use(cors());
+app.use(express.json());
 import { MongoClient } from 'mongodb';
 const client = new MongoClient(process.env.MONGODB_URI);
 export async function connectToMongoDB() {
@@ -17,19 +19,22 @@ export async function connectToMongoDB() {
     }
 }
 const mongoClient = await connectToMongoDB()
-const db = mongoClient.db('mission_scic')
-const mongoClientCollections = db.collections('users')
+const db = mongoClient.db('social-events')
+const mongoClientCollections = db.collections('events')
 
-app.post('/users', async (req, res) => {
+app.post("/event", async (req, res) => {
     const data = req.body;
-    const result = await mongoClientCollections.insertOne(data)
-    res.send(result)
 
-})
+    const result = await mongoClientCollections.insertOne(data);
+
+    res.send(result);
+});
+
+//https://localhost:5000/event
 app.get('/', (req, res) => {
     res.send('Hello world')
 })
 
-app.listen(port, (req, res) => {
-    console.log(`Express server is runnig to: ${port}`)
-})
+app.listen(5000, () => {
+    console.log("Server running on port 5000");
+});
