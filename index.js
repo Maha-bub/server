@@ -20,17 +20,32 @@ export async function connectToMongoDB() {
 }
 const mongoClient = await connectToMongoDB()
 const db = mongoClient.db('social-events')
-const mongoClientCollections = db.collections('events')
+const mongoClientCollections = db.collection('events')  // fixed: was db.collections(...) which returns a Promise, not a collection
 
 app.post("/event", async (req, res) => {
-    const data = req.body;
+    try {
+        const data = req.body;
 
-    const result = await mongoClientCollections.insertOne(data);
+        const result = await mongoClientCollections.insertOne(data);
 
-    res.send(result);
+        res.status(201).json({ success: true, insertedId: String(result.insertedId) });
+    } catch (error) {
+        // JSON so the Next.js form can show your message instead of a generic fallback
+        res.status(500).json({ message: error.message || "Failed to save event" });
+    }
 });
 
-//https://localhost:5000/event
+app.get("/event", async (req, res) => {
+    try {
+        const events = await mongoClientCollections.find({}).toArray();
+
+        res.json(events);
+    } catch (error) {
+        res.status(500).json({ message: error.message || "Failed to fetch events" });
+    }
+});
+
+//http://localhost:5000/event
 app.get('/', (req, res) => {
     res.send('Hello world')
 })
