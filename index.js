@@ -127,6 +127,61 @@ app.put("/event/:id", async (req, res) => {
     }
 });
 
+app.delete("/event/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, message: "Invalid event ID" });
+        }
+
+        const result = await eventsCollection.deleteOne({ _id: new ObjectId(id) });
+
+        if (result.deletedCount === 0) {
+            return res.status(404).json({ success: false, message: "Event not found" });
+        }
+
+        res.status(200).json({ success: true, message: "Event deleted successfully" });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+// JOIN
+app.post("/event/:id/join", async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { email } = req.body;
+
+        if (!ObjectId.isValid(id)) {
+            return res.status(400).json({ success: false, message: "Invalid event ID" });
+        }
+
+        await eventsCollection.updateOne(
+            { _id: new ObjectId(id) },
+            { $addToSet: { participants: email } } // duplicate join hobe na
+        );
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
+
+
+// MANAGE LIST: ami create kora + ami join kora
+app.get("/manage", async (req, res) => {
+    try {
+        const { email } = req.query;
+        const events = await eventsCollection
+            .find({ $or: [{ createdBy: email }, { participants: email }] })
+            .sort({ date: -1 })
+            .toArray();
+        res.json(events);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+});
+
 //http://localhost:5000/event
 //http://localhost:5000//event/:id
 app.get('/', (req, res) => {
