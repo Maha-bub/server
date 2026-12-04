@@ -45,7 +45,90 @@ app.get("/event", async (req, res) => {
     }
 });
 
+//get api for a single item
+app.get("", async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID"
+            });
+        }
+
+        const event = await eventsCollection.findOne({
+            _id: new ObjectId(id)
+        });
+
+        if (!event) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+        res.status(200).json(event);
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
+
+
+import { ObjectId } from "mongodb";
+
+// UPDATE EVENT
+app.put("/event/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid event ID"
+            });
+        }
+
+        const updateData = req.body;
+
+        // Prevent modifying MongoDB internal fields
+        delete updateData._id;
+        delete updateData.createdAt;
+
+        const result = await eventsCollection.updateOne(
+            { _id: new ObjectId(id) },
+            {
+                $set: {
+                    ...updateData,
+                    updatedAt: new Date()
+                }
+            }
+        );
+
+        if (result.matchedCount === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Event not found"
+            });
+        }
+
+        res.status(200).json({
+            success: true,
+            message: "Event updated successfully"
+        });
+
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+});
+
 //http://localhost:5000/event
+//http://localhost:5000//event/:id
 app.get('/', (req, res) => {
     res.send('Hello world')
 })
