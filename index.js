@@ -1,6 +1,7 @@
 import express from "express";
 import 'dotenv/config'
 import cors from "cors";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 const app = express()
 const port = 5000;
 
@@ -19,18 +20,38 @@ export async function connectToMongoDB() {
     }
 }
 
+const verifyToken = async (req, res, next) => {
+    const authHeader = req.headers.authorization;
+
+    if (!authHeader) {
+        return res.status(401).send({ msg: "Unauthorized!" });
+    }
+
+    const token = authHeader.split(" ")[1];
+
+    if (!token) {
+        return res.status(401).send({ msg: "Unauthorized!" });
+    }
+
+    const JWKS = createRemoteJWKSet(
+        new URL(`${process.env.CLIENT_URL}/api/auth/jwks`),
+    );
+
+    try {
+        const { payload } = await jwtVerify(token, JWKS);
+
+        next();
+    } catch (error) {
+        return res.status(500).send({ msg: "Server Error!" });
+    }
+};
+
 
 const mongoClient = await connectToMongoDB()
 const db = mongoClient.db('social-events')
 const mongoClientCollections = db.collection('events')
 
 
-const middlewareVerify = (req, res, nex) => {
-    const authHeader = req.headers.authorization;
-    console.log(authHeader)
-
-
-}
 app.post("/event", async (req, res) => {
     try {
         const data = req.body;
@@ -39,7 +60,7 @@ app.post("/event", async (req, res) => {
 
         res.status(201).json({ success: true, insertedId: String(result.insertedId) });
     } catch (error) {
-        // JSON so the Next.js form can show your message instead of a generic fallback
+     
         res.status(500).json({ message: error.message || "Failed to save event" });
     }
 });
@@ -71,7 +92,7 @@ app.put("/event/:id", async (req, res) => {
 
         const updateData = req.body;
 
-        // Prevent modifying MongoDB internal fields
+       
         delete updateData._id;
         delete updateData.createdAt;
 
@@ -159,12 +180,13 @@ app.get("/manage", async (req, res) => {
     }
 });
 
-//http://localhost:5000/event
-//http://localhost:5000//event/:id
+
 app.get('/', (req, res) => {
-    res.send('Hello world')
+    res.send('Server is running ')
 })
 
 app.listen(5000, () => {
     console.log("Server running on port 5000");
 });
+
+export default app;
