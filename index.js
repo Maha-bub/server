@@ -167,6 +167,21 @@ app.post("/event/:id/join", async (req, res) => {
     }
 });
 
+// LEAVE
+app.delete("/event/:id/join", async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { email } = req.body;
+
+        await eventsCollection.updateOne(
+            { _id: new ObjectId(id) },
+            { $pull: { participants: email } }
+        );
+        res.json({ success: true });
+    } catch (error) {
+        res.status(500).json({ success: false, message: error.message });
+    }
+});
 
 // MANAGE LIST: ami create kora + ami join kora
 app.get("/manage", async (req, res) => {
