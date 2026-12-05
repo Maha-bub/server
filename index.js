@@ -18,10 +18,19 @@ export async function connectToMongoDB() {
         console.dir(err);
     }
 }
+
+
 const mongoClient = await connectToMongoDB()
 const db = mongoClient.db('social-events')
-const mongoClientCollections = db.collection('events')  // fixed: was db.collections(...) which returns a Promise, not a collection
+const mongoClientCollections = db.collection('events')
 
+
+const middlewareVerify = (req, res, nex) => {
+    const authHeader = req.headers.authorization;
+    console.log(authHeader)
+
+
+}
 app.post("/event", async (req, res) => {
     try {
         const data = req.body;
@@ -42,37 +51,6 @@ app.get("/event", async (req, res) => {
         res.json(events);
     } catch (error) {
         res.status(500).json({ message: error.message || "Failed to fetch events" });
-    }
-});
-
-//get api for a single item
-app.get("", async (req, res) => {
-    try {
-        const { id } = req.params;
-
-        if (!ObjectId.isValid(id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid event ID"
-            });
-        }
-
-        const event = await eventsCollection.findOne({
-            _id: new ObjectId(id)
-        });
-
-        if (!event) {
-            return res.status(404).json({
-                success: false,
-                message: "Event not found"
-            });
-        }
-        res.status(200).json(event);
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: error.message
-        });
     }
 });
 
@@ -167,23 +145,7 @@ app.post("/event/:id/join", async (req, res) => {
     }
 });
 
-// LEAVE
-app.delete("/event/:id/join", async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { email } = req.body;
-
-        await eventsCollection.updateOne(
-            { _id: new ObjectId(id) },
-            { $pull: { participants: email } }
-        );
-        res.json({ success: true });
-    } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
-    }
-});
-
-// MANAGE LIST: ami create kora + ami join kora
+// MANAGE LIST
 app.get("/manage", async (req, res) => {
     try {
         const { email } = req.query;
